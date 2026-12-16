@@ -32,6 +32,7 @@ from homeassistant.helpers import selector
 from custom_components.sb_filter.grammar import parse_filter
 from custom_components.sb_filter.named import async_find_or_create, filter_entries, named_filters
 
+from .actions_pure import code_problem
 from .condition import parse_condition, parse_duration
 from .live import selected_ids, unmatched_now, values_now
 
@@ -225,6 +226,8 @@ def _validate(hass, options: dict[str, Any]) -> tuple[dict[str, str], dict[str, 
         errors["base"] = "bad_script"
     if mode in ("notify_then_act", "act") and options.get(CONF_ACT) == "run_actions" and not options.get(CONF_ACT_ACTIONS):
         errors["base"] = "bad_actions"
+    if problem := code_problem(options.get(CONF_ACT_ACTIONS)):       # also when the actions are off: they are stored
+        errors["base"] = problem
     if mode == "notify_then_act" and options.get(CONF_WARN_AHEAD) and parse_duration(options[CONF_WARN_AHEAD]) is None:
         errors["base"] = "bad_duration"
     return errors, ph

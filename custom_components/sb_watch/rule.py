@@ -605,10 +605,12 @@ class RuleEngine:
                     out[e] = t
         return out
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(self, exclude_active: Iterable[str] = ()) -> dict[str, Any]:
+        """`exclude_active`: entities to keep the clock of but not the "already active" — restored,
+        they ENTER again at once (an act that failed is not done)."""
         return {
             "clauses": {k: {"matched_since": {e: t.isoformat() for e, t in st.matched_since.items()}} for k, st in self.states.items()},
-            "active": list(self.active),
+            "active": [e for e in self.active if e not in exclude_active],
             "active_since": self.active_since.isoformat() if self.active_since else None,
         }
 

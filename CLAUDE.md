@@ -329,3 +329,25 @@ named filter (via `rule_source`), shown on SB Filter's sidebar page with links t
 
 Panel rebuilt from sb-watch-card 0.9.0 (Duplicate on every rule). No Python change; the
 version bump is what busts the panel's `?v=` cache.
+
+## 0.14.0 — codes, and acts that report their real outcome (2026-12-16)
+
+User: a lock action must be able to carry a `code`. HA refuses `lock.lock` without one on a lock with a
+`code_format`; the act failed and the Logbook still said "ran 1 action".
+- **Outcome**: `_do_act` starts `_act_and_report`, which awaits the act and only then logs / fires
+  `sb_watch_action` (+ `result`, `error`) / updates `last_action` (a NEW dict each time, or HA sees no attribute
+  change). `run_script` calls `script.<unique_id>` (waits, raises), not `script.turn_on`.
+- **Failure alert** on its own tag `sb_watch_<entry>_failed`: the normal one is cleared when the window closes.
+  Falls back to a persistent notification. `failures` travel in the Count sensor's snapshot and are left out of
+  `active`, so after a save or restart those entities enter again = a retry; success clears the alert.
+- `Script(script_mode="parallel")`: notify_then_act runs once PER entity, and the default "single" silently dropped
+  the second of two doors due at the same moment.
+- **Codes are text**: the flow refuses a number (`bad_code`) and HA's redaction marker (`redacted_code`: a card
+  < 0.13 reads options from diagnostics, where codes are now redacted, and would save the marker back).
+  Editors read `sb_watch/options`; `codes.py` answers `sb_watch/check_actions` and never returns a code.
+- Not seen as failures: `stop` with `error: true` (HA's Script swallows it at top level), `continue_on_error`.
+- Tested on a throwaway HA 2026.12.2 (uv venv + template locks with `code_format`; stub `pymicro_vad` and
+  `pyspeex_noise`, there is no C++ compiler here): 0123 arrives at the lock as text, two doors at once, retry after
+  a corrected code, both editors. `python3 tests/test_codes.py`; run `pytest tests` for everything
+  (test_rule.py's own main stops halfway through the file).
+- From a worktree, build the panel with `build_panel.CARD` pointed at the card's worktree.

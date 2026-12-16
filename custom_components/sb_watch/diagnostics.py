@@ -1,15 +1,20 @@
-"""Diagnostics: the rule's selection (SB Filter's answer), its clauses and what they hold."""
+"""Diagnostics: the rule's selection (SB Filter's answer), its clauses and what they hold.
+
+Made to be downloaded and shared, so codes are redacted. Editors read `sb_watch/options`."""
 
 from __future__ import annotations
 
+from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+
+from .actions_pure import CODE_KEY
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict:
     r = entry.runtime_data
     return {
-        "options": dict(entry.options),
+        "options": async_redact_data(dict(entry.options), {CODE_KEY}),
         "source": r.source,
         "filter_name": r.filter_name,
         "selection": r.selection_config,

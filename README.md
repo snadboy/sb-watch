@@ -10,6 +10,7 @@ actions. A rule is **a selection + triggers + actions**; each rule is a config e
 | `binary_sensor.<rule>_active` | on while anything is active (device class *problem* by default) |
 | `sensor.<rule>_count` | how many are active; attributes `entity_ids`, `names`, `pending`, `matched_since` (the clocks), `selection`, `triggers`, `filter`, `advanced` |
 | event `sb_watch_changed` | `{rule, entry_id, entered, left, active, count}` on every change (never on the first evaluation) |
+| event `sb_watch_action` | when an act has **finished**: `{rule, entry_id, act, entity_ids, names, result: ok\|failed, error}` |
 
 Requires the SB Filter integration ≥ 0.7.0 (named filters; declared as a dependency, install it first).
 Works with SB Filter grammar 4 and 5; from 0.12.0 SB Watch evaluates every state
@@ -97,11 +98,34 @@ rule can't keep re-firing on something you've handled. `switch.<rule>_paused` is
 override: on = keep tracking, take no action (it survives restarts). Richer logic
 belongs in an automation on `sb_watch_changed`.
 
+### When an action fails
+
+Every act is run to its end and its real outcome reported: in the Logbook of each entity
+("ran lock.lock by rule …" / "could not run lock.lock …" with the reason), in the Count
+sensor's `last_action` (`result`, `error`), `actions_taken` and `actions_failed`, and in the
+`sb_watch_action` event. A failure also sends an **alert of its own** ("Action failed: …") to
+the rule's notify service, or as a persistent notification when there is none or it does not
+work. Tapping it opens the rule. It stays when the rule's normal notification clears. The act
+is tried again when the rule is saved or Home Assistant restarts while the entity is still
+active, and the alert goes once it succeeds. A step marked *continue on error*, or an action
+list that ends itself with *stop*, does not count as a failure.
+
+### Codes
+
+A lock that asks for a code refuses `lock.lock` without one, even to lock. Put the code in
+the action's `code` (the SB Watch editor shows a box for it and says when it is missing), or
+set a default code in the lock's entity settings. The same goes for alarm panels. A code is
+**text**: in YAML write `code: "0123"`. A number is refused, since it would lose the leading 0.
+Codes are stored in the rule as plain text, like in any automation; they are redacted from the
+diagnostics download and from SB Watch's own error messages.
+
 ## WebSocket API (for editors)
 
 | Command | Payload | Result |
 |---|---|---|
 | `sb_watch/values` | `source` | the source's entities' states — `[{value, label, current, possible}]` — for chips and suggestions |
 | `sb_watch/preview` | `source`, `triggers` | `{selected, matching, per_condition, unmatched, unreadable}` — which meet any trigger now (durations not applied) |
+| `sb_watch/options` | — | every rule's stored options by entry id, codes included (admins only) |
+| `sb_watch/check_actions` | `source`, `actions` | the steps that need a code: `[{path, action, names, format, status: ok\|default\|missing\|mismatch\|number}]` (admins only) |
 
 A `source` is `{filter: <entry id>}`, `{entities: [...]}` or `{selection: {...}}`.

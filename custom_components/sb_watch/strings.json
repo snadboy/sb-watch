@@ -87,7 +87,9 @@
       "no_name": "Give the rule a name.",
       "no_source": "Pick a filter or some entities.",
       "pick_one": "Pick a filter OR entities, not both.",
-      "filter_missing": "That filter no longer exists — pick another."
+      "filter_missing": "That filter no longer exists — pick another.",
+      "bad_code": "A code must be text: put it in quotes, like \"0123\". As a number it loses a leading 0.",
+      "redacted_code": "This editor was shown the code as hidden, and saving would overwrite the real one. Update SB Watch Card, reload the page and try again."
     },
     "abort": {}
   },
@@ -179,7 +181,9 @@
       "no_name": "Give the rule a name.",
       "no_source": "Pick a filter or some entities.",
       "pick_one": "Pick a filter OR entities, not both.",
-      "filter_missing": "That filter no longer exists — pick another."
+      "filter_missing": "That filter no longer exists — pick another.",
+      "bad_code": "A code must be text: put it in quotes, like \"0123\". As a number it loses a leading 0.",
+      "redacted_code": "This editor was shown the code as hidden, and saving would overwrite the real one. Update SB Watch Card, reload the page and try again."
     }
   },
   "services": {

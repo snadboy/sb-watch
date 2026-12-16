@@ -63,6 +63,7 @@ class RuleRunner:
         self.matched_by: dict[str, tuple[str, ...]] = {}
         self.actions = RuleActions(hass, entry.entry_id, self.name, entry.options)
         self.actions.set_active_getter(lambda: self.state.active)
+        self.actions.set_result_listener(self._notify_listeners)
         self._sub: FilterSubscription | None = None
         self._unsub_source: CALLBACK_TYPE | None = None
         self._track: CALLBACK_TYPE | None = None
@@ -84,7 +85,8 @@ class RuleRunner:
 
     # ---- persistence (the Count sensor stores this as extra restore data) -------
     def snapshot(self) -> dict[str, Any]:
-        return {"entry_id": self.entry.entry_id, **self.state.snapshot()}
+        failures = self.actions.failures
+        return {"entry_id": self.entry.entry_id, **self.state.snapshot(exclude_active=failures), "failures": failures}
 
     @callback
     def restore(self, data: dict[str, Any] | None) -> None:
@@ -93,6 +95,7 @@ class RuleRunner:
         if not data or data.get("entry_id") != self.entry.entry_id or self.state.baselined:
             return
         self.state.restore(data, dt_util.parse_datetime)
+        self.actions.restore_failures(data.get("failures"))
 
     # ---- lifecycle ----------------------------------------------------------
     @callback
@@ -214,11 +217,15 @@ class RuleRunner:
                 "active": list(self.state.active),
                 "count": len(self.state.active),
             })
-        for cb in list(self._listeners):
-            cb()
+        self._notify_listeners()
         wait = self.state.next_promotion(now)
         if wait is not None:
             self._timer = async_call_later(self.hass, wait + 0.5, HassJob(self._evaluate, cancel_on_shutdown=True))
+
+    @callback
+    def _notify_listeners(self) -> None:
+        for cb in list(self._listeners):
+            cb()
 
     @callback
     def _cancel_timer(self) -> None:

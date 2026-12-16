@@ -86,4 +86,5 @@ class CountSensor(SensorEntity, RestoreEntity):
             "act_script": r.actions.act_script,
             "last_action": r.actions.last_action,
             "actions_taken": r.actions.actions_taken,
+            "actions_failed": r.actions.actions_failed,
         }
