@@ -351,3 +351,7 @@ User: a lock action must be able to carry a `code`. HA refuses `lock.lock` witho
   a corrected code, both editors. `python3 tests/test_codes.py`; run `pytest tests` for everything
   (test_rule.py's own main stops halfway through the file).
 - From a worktree, build the panel with `build_panel.CARD` pointed at the card's worktree.
+
+## 0.14.1 (2026-12-16)
+
+Panel rebuilt from sb-watch-card 0.13.1 (a rule with a problem says so on its row and is listed first). No Python change.
